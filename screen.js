@@ -4,6 +4,7 @@ const stage = document.querySelector('.stage');
 const button = id => document.getElementById(id);
 let index = 0;
 let playing = false;
+let finished = false;
 let timer, deadline, remaining;
 function schedule() {
   clearTimeout(timer);
@@ -11,7 +12,11 @@ function schedule() {
   deadline = performance.now() + remaining;
   timer = setTimeout(() => {
     if (index < slides.length - 1) show(index + 1);
-    else pause();
+    else {
+      finished = true;
+      pause();
+      button('play').textContent = 'Replay';
+    }
   }, remaining);
 }
 function pause() {
@@ -21,7 +26,9 @@ function pause() {
   button('play').textContent = 'Play';
 }
 function show(next) {
+  finished = false;
   index = Math.max(0, Math.min(next, slides.length - 1));
+  document.documentElement.style.setProperty("--progress", ((index + 1) / slides.length * 100) + "%");
   slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
   stage.scrollTop = 0;
   button('count').textContent = (index + 1) + ' / ' + slides.length;
@@ -35,7 +42,7 @@ button('prev').onclick = () => manual(index - 1);
 button('next').onclick = () => manual(index + 1);
 button('play').onclick = () => {
   if (playing) return pause();
-  if (index === slides.length - 1 && remaining <= 0) show(0);
+  if (finished || (index === slides.length - 1 && remaining === durations[index] * 1000)) show(0);
   playing = true;
   button('play').textContent = 'Pause';
   schedule();
@@ -53,6 +60,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.target.closest('button,a')) { e.preventDefault(); button('play').click(); }
 });
 let start;
+stage.addEventListener("touchcancel", () => { start = null; }, {passive:true});
 stage.addEventListener('touchstart', e => {start = e.touches.length === 1 ? e.touches[0] : null;}, {passive:true});
 stage.addEventListener('touchend', e => {
   if (!start) return;
